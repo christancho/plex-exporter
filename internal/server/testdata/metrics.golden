@@ -69,7 +69,7 @@ plex_exporter_errors_total{type="updater_fetch"} 0
 plex_exporter_build_info{version="v9.9.9"} 1
 # HELP plex_sessions_tracked Plex sessions the exporter tracks, at most 256
 # TYPE plex_sessions_tracked gauge
-plex_sessions_tracked 2
+plex_sessions_tracked 3
 # HELP plex_sessions_dropped_total Times a new Plex session was refused because the exporter already tracked 256, counted on each poll
 # TYPE plex_sessions_dropped_total counter
 plex_sessions_dropped_total 0
@@ -195,3 +195,17 @@ plex_server_scheduled_scan_interval_seconds{server="Home \"Plex\"\\Server",serve
 # HELP plex_session_video_transcode 1 for each session transcoding video and 0 once it has ended, by where Plex decodes and encodes it
 # TYPE plex_session_video_transcode gauge
 plex_session_video_transcode{decode="hardware",encode="software",server="Home \"Plex\"\\Server",server_id="mid1",session="s1",source_codec="hevc",target_codec="h264"} 1
+# HELP plex_session_buffering 1 while a session's player reports buffering and 0 while it plays, pauses or reports another state
+# TYPE plex_session_buffering gauge
+plex_session_buffering{server="Home \"Plex\"\\Server",server_id="mid1",session="s1"} 0
+plex_session_buffering{server="Home \"Plex\"\\Server",server_id="mid1",session="s2"} 0
+plex_session_buffering{server="Home \"Plex\"\\Server",server_id="mid1",session="s3"} 1
+# HELP plex_session_transcode_speed_ratio Speed Plex reports for a session's transcoder, as a multiple of real time; below 1 while not throttled, the transcode falls behind playback
+# TYPE plex_session_transcode_speed_ratio gauge
+plex_session_transcode_speed_ratio{server="Home \"Plex\"\\Server",server_id="mid1",session="s1"} 0.800000011920929
+# HELP plex_session_transcode_throttled 1 while Plex holds a session's transcoder back because it is far enough ahead of the player
+# TYPE plex_session_transcode_throttled gauge
+plex_session_transcode_throttled{server="Home \"Plex\"\\Server",server_id="mid1",session="s1"} 0
+# HELP plex_session_transcode_buffer_seconds Seconds of the item a session's transcoder has output past the player's position
+# TYPE plex_session_transcode_buffer_seconds gauge
+plex_session_transcode_buffer_seconds{server="Home \"Plex\"\\Server",server_id="mid1",session="s1"} 6.5

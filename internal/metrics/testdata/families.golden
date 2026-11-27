@@ -47,3 +47,7 @@ plex_server_update_available	gauge	server,server_id,state	1 when Plex reports a 
 plex_server_update_checked_timestamp_seconds	gauge	server,server_id	When Plex last checked for an update, as a Unix time
 plex_server_scheduled_scan_interval_seconds	gauge	server,server_id	How often Plex scans every library on its own schedule, present only while that schedule is on
 plex_session_video_transcode	gauge	server,server_id,session,decode,encode,source_codec,target_codec	1 for each session transcoding video and 0 once it has ended, by where Plex decodes and encodes it
+plex_session_buffering	gauge	server,server_id,session	1 while a session's player reports buffering and 0 while it plays, pauses or reports another state
+plex_session_transcode_speed_ratio	gauge	server,server_id,session	Speed Plex reports for a session's transcoder, as a multiple of real time; below 1 while not throttled, the transcode falls behind playback
+plex_session_transcode_throttled	gauge	server,server_id,session	1 while Plex holds a session's transcoder back because it is far enough ahead of the player
+plex_session_transcode_buffer_seconds	gauge	server,server_id,session	Seconds of the item a session's transcoder has output past the player's position

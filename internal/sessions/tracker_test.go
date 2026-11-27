@@ -353,7 +353,8 @@ func TestParseState(t *testing.T) {
 		{"playing", "playing", StatePlaying},
 		{"stopped", "stopped", StateStopped},
 		{"paused", "paused", StatePaused},
-		{"unknown maps to other", "buffering", stateOther},
+		{"buffering", "buffering", StateBuffering},
+		{"unknown maps to other", "seeking", stateOther},
 		{"empty maps to other", "", stateOther},
 		{"case-sensitive Playing is not playing", "Playing", stateOther},
 	}
@@ -411,6 +412,51 @@ func TestTrackerUpdate_paused_to_playing_resets_playstarted(t *testing.T) {
 	}
 	if time.Since(s.PlayStarted) > time.Minute {
 		t.Errorf("PlayStarted not reset to ~now: %v", s.PlayStarted)
+	}
+}
+
+// TestTrackerUpdate_buffering_is_not_play_time pins that a playing session
+// banks its play time when it starts buffering, adds none while it buffers,
+// and starts a new play interval when it plays again.
+func TestTrackerUpdate_buffering_is_not_play_time(t *testing.T) {
+	tracker := NewTracker()
+	tracker.mu.Lock()
+	tracker.Sessions["s1"] = Session{
+		State:       StatePlaying,
+		PlayStarted: time.Now().Add(-10 * time.Second),
+		LastUpdate:  time.Now(),
+	}
+	tracker.mu.Unlock()
+
+	tracker.Update("s1", StateBuffering, nil, nil)
+	tracker.mu.Lock()
+	s := tracker.Sessions["s1"]
+	tracker.mu.Unlock()
+	if s.State != StateBuffering {
+		t.Errorf("state = %q, want buffering", s.State)
+	}
+	banked := s.PrevPlayedTime
+	if banked < 10*time.Second || banked > time.Minute {
+		t.Fatalf("PrevPlayedTime = %v, want the ~10s played before buffering", banked)
+	}
+
+	// A buffering session waits an hour: none of it is play time.
+	tracker.mu.Lock()
+	s = tracker.Sessions["s1"]
+	s.PlayStarted = time.Now().Add(-time.Hour)
+	tracker.Sessions["s1"] = s
+	tracker.mu.Unlock()
+	tracker.Update("s1", StateBuffering, nil, nil)
+	tracker.Update("s1", StatePlaying, nil, nil)
+
+	tracker.mu.Lock()
+	defer tracker.mu.Unlock()
+	s = tracker.Sessions["s1"]
+	if s.PrevPlayedTime != banked {
+		t.Errorf("PrevPlayedTime = %v after buffering, want %v unchanged", s.PrevPlayedTime, banked)
+	}
+	if time.Since(s.PlayStarted) > time.Minute {
+		t.Errorf("PlayStarted = %v, want reset to ~now when playback resumes", s.PlayStarted)
 	}
 }
 

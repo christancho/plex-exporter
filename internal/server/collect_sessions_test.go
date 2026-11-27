@@ -33,9 +33,9 @@ func TestCollectSessionsPlaying(t *testing.T) {
 
 	srv := &Server{Name: "Srv", ID: "id1", Sessions: tracker}
 	ms := gatherSamples(t, func(em *emitter) { srv.collectSessions(em, "Srv", "id1", nil) })
-	// 4 metrics: play_count, play_seconds, session_bandwidth, session_bitrate
-	if len(ms) != 4 {
-		t.Errorf("collectSessions produced %d metrics, want 4", len(ms))
+	// 5 metrics: play_count, play_seconds, session_bandwidth, session_bitrate, session_buffering
+	if len(ms) != 5 {
+		t.Errorf("collectSessions produced %d metrics, want 5", len(ms))
 	}
 }
 
@@ -49,9 +49,10 @@ func TestCollectSessionsSkipsZeroPlayStarted(t *testing.T) {
 
 	srv := &Server{Name: "Srv", ID: "id1", Sessions: tracker}
 	ms := gatherSamples(t, func(em *emitter) { srv.collectSessions(em, "Srv", "id1", nil) })
-	// 0 metrics — the session is skipped (zero playStarted) and nothing else is emitted
-	if len(ms) != 0 {
-		t.Errorf("collectSessions produced %d metrics, want 0", len(ms))
+	// Only session_buffering: the play families skip a session that has
+	// never played (zero playStarted).
+	if len(ms) != 1 || ms[0].family != metrics.DescSessionBuffering.Name {
+		t.Errorf("collectSessions produced %v, want only %s", ms, metrics.DescSessionBuffering.Name)
 	}
 }
 
@@ -91,9 +92,9 @@ func TestCollectSessionsUnknownLibrary(t *testing.T) {
 
 	srv := &Server{Name: "Srv", ID: "id1", Sessions: tracker}
 	ms := gatherSamples(t, func(em *emitter) { srv.collectSessions(em, "Srv", "id1", nil) })
-	// 2 metrics: play_count, play_seconds
-	if len(ms) != 2 {
-		t.Errorf("collectSessions produced %d metrics, want 2", len(ms))
+	// 3 metrics: play_count, play_seconds, session_buffering
+	if len(ms) != 3 {
+		t.Errorf("collectSessions produced %d metrics, want 3", len(ms))
 	}
 }
 
@@ -142,9 +143,9 @@ func TestCollectSessionsEpisodeLabels(t *testing.T) {
 
 	srv := &Server{Name: "Srv", ID: "id1", Sessions: tracker}
 	ms := gatherSamples(t, func(em *emitter) { srv.collectSessions(em, "Srv", "id1", nil) })
-	// 2 metrics: play_count, play_seconds
-	if len(ms) != 2 {
-		t.Errorf("collectSessions episode produced %d metrics, want 2", len(ms))
+	// 3 metrics: play_count, play_seconds, session_buffering
+	if len(ms) != 3 {
+		t.Errorf("collectSessions episode produced %d metrics, want 3", len(ms))
 	}
 }
 
@@ -184,11 +185,11 @@ func TestCollectSessionsMultipleSessions(t *testing.T) {
 
 	srv := &Server{Name: "Srv", ID: "id1", Sessions: tracker}
 	ms := gatherSamples(t, func(em *emitter) { srv.collectSessions(em, "Srv", "id1", nil) })
-	// 7 metrics:
-	//   s1 has bandwidth=8000 and bitrate=10000 → play_count, play_seconds, session_bandwidth, session_bitrate (4)
-	//   s2 has no bandwidth and bitrate=3000    → play_count, play_seconds, session_bitrate (3)
-	if len(ms) != 7 {
-		t.Errorf("collectSessions multi produced %d metrics, want 7", len(ms))
+	// 9 metrics:
+	//   s1 has bandwidth=8000 and bitrate=10000 → play_count, play_seconds, session_bandwidth, session_bitrate, session_buffering (5)
+	//   s2 has no bandwidth and bitrate=3000    → play_count, play_seconds, session_bitrate, session_buffering (4)
+	if len(ms) != 9 {
+		t.Errorf("collectSessions multi produced %d metrics, want 9", len(ms))
 	}
 }
 

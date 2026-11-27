@@ -43,7 +43,8 @@ func goldenServer(t *testing.T) *Server {
 	srv.Pace = nil
 	meta := testMeta(t, `{"sessionKey":"s1","ratingKey":"10","type":"movie","title":"Movie Ten",
 		"User":{"title":"ann \"a\\b\""},"Player":{"device":"TV","product":"Plex for LG","local":true},
-		"Session":{"bandwidth":9000,"location":"lan"},
+		"Session":{"bandwidth":9000,"location":"lan"},"viewOffset":150000,
+		"TranscodeSession":{"videoDecision":"transcode","throttled":"0","speed":0.80000001192092896,"maxOffsetAvailable":156.5},
 		"Media":[{"bitrate":8000,"videoResolution":"1080","Part":[{"decision":"transcode"}]}]}`)
 	media := testMeta(t, `{"ratingKey":"10","type":"movie","title":"Movie Ten","librarySectionID":1,
 		"Media":[{"videoResolution":"4k"}]}`)
@@ -58,6 +59,10 @@ func goldenServer(t *testing.T) *Server {
 	time.Sleep(90 * time.Second)
 	srv.Sessions.Update("s2", sessions.StatePaused, nil, nil)
 	time.Sleep(30 * time.Second)
+	// A stream buffering since it started has no play series, only its
+	// buffering one.
+	buf := testMeta(t, `{"sessionKey":"s3","ratingKey":"10","type":"movie","title":"Movie Ten"}`)
+	srv.Sessions.Update("s3", sessions.StateBuffering, &buf, nil)
 	now := time.Now()
 	srv.History = history.New(fixedHistory{
 		{RatingKey: "10", HistoryKey: "h1", ViewedAt: now.Add(-48 * time.Hour).Unix()},

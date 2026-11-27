@@ -15,12 +15,14 @@ import (
 // /status/sessions Player.State string.
 type State string
 
-// State values observed from Plex session polling.
+// State values observed from Plex session polling. Only StatePlaying adds
+// play time: a buffering player is waiting for data, not playing it.
 const (
-	StatePlaying State = "playing"
-	StateStopped State = "stopped"
-	StatePaused  State = "paused"
-	stateOther   State = "other"
+	StatePlaying   State = "playing"
+	StateStopped   State = "stopped"
+	StatePaused    State = "paused"
+	StateBuffering State = "buffering"
+	stateOther     State = "other"
 )
 
 // ParseState maps a raw Plex wire-protocol state string to a typed
@@ -34,6 +36,8 @@ func ParseState(raw string) State {
 		return StateStopped
 	case StatePaused:
 		return StatePaused
+	case StateBuffering:
+		return StateBuffering
 	default:
 		return stateOther
 	}

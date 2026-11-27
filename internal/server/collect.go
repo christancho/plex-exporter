@@ -113,6 +113,9 @@ func (s *Server) collectSessions(em *emitter, srvName, srvID string, libs []libr
 
 	for sessID := range sessSnaps {
 		sess := sessSnaps[sessID]
+		// Before the play-start check: a session can buffer before it ever
+		// plays, and that is when buffering matters most.
+		collectSessionProgress(em, srvName, srvID, sessID, &sess)
 		if sess.PlayStarted.IsZero() {
 			continue
 		}
@@ -153,6 +156,52 @@ func (s *Server) collectSessions(em *emitter, srvName, srvID string, libs []libr
 				metrics.LocationAllowlist.Normalize(orDefault(bw.Location, metrics.ValUnknown)))
 		}
 	}
+}
+
+// collectSessionProgress emits whether a session is buffering and, when Plex
+// transcodes it, how its transcoder keeps up with playback. An ended session
+// emits none: its last poll no longer describes a player or a transcoder.
+func collectSessionProgress(em *emitter, srvName, srvID, sessID string, sess *sessions.Session) {
+	if sess.State == sessions.StateStopped {
+		return
+	}
+	buffering := 0.0
+	if sess.State == sessions.StateBuffering {
+		buffering = 1
+	}
+	em.emit(metrics.DescSessionBuffering, buffering, srvName, srvID, sessID)
+
+	ts := sess.Meta.TranscodeSession
+	if ts == nil {
+		return
+	}
+	if ts.Speed != nil && ts.Speed.Valid() {
+		em.emit(metrics.DescSessionTranscodeSpeed, ts.Speed.Float64(), srvName, srvID, sessID)
+	}
+	if ts.Throttled != nil && ts.Throttled.Valid() {
+		throttled := 0.0
+		if ts.Throttled.Bool() {
+			throttled = 1
+		}
+		em.emit(metrics.DescSessionTranscodeThrottled, throttled, srvName, srvID, sessID)
+	}
+	if lead, ok := transcodeLead(&sess.Meta); ok {
+		em.emit(metrics.DescSessionTranscodeBuffer, lead, srvName, srvID, sessID)
+	}
+}
+
+// transcodeLead returns how many seconds of the item the transcoder has
+// output past the player's position, and false unless Plex reported both.
+// It is negative when the player is past the transcoder's output. Plex can
+// leave its speed figure at 0 while the transcoder keeps working, so this
+// lead is the steadier sign of a transcode falling behind.
+func transcodeLead(it *plexapi.Item) (float64, bool) {
+	ts := it.TranscodeSession
+	if ts == nil || ts.MaxOffsetAvailable == nil || !ts.MaxOffsetAvailable.Valid() ||
+		it.ViewOffset == nil || !it.ViewOffset.Valid() {
+		return 0, false
+	}
+	return ts.MaxOffsetAvailable.Float64() - it.ViewOffset.Float64()/1000, true
 }
 
 // truncLabel bounds a label value to maxLabelLen bytes, capping Prometheus

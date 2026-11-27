@@ -437,7 +437,8 @@ func TestCollect_every_emitted_family_is_described(t *testing.T) {
 	srv.refreshBackground(t.Context())
 	bootstrap(t, srv, history.StatusComplete)
 	srv.walkPass(t.Context(), false)
-	meta := testMeta(t, `{"sessionKey":"s1","Session":{"bandwidth":900},"Media":[{"bitrate":800}]}`)
+	meta := testMeta(t, `{"sessionKey":"s1","Session":{"bandwidth":900},"Media":[{"bitrate":800}],"viewOffset":1000,
+		"TranscodeSession":{"speed":1.2,"throttled":0,"maxOffsetAvailable":30}}`)
 	srv.Sessions.Update("s1", sessions.StatePlaying, &meta, nil)
 	srv.Sessions.UpdateLibraryLabels("s1", func(ss *sessions.Session) {
 		ss.VideoTranscoding, ss.VideoDecode, ss.VideoEncode = true, "hardware", "hardware"

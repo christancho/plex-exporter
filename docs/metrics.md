@@ -106,10 +106,14 @@ Item titles stay in Prometheus for as long as it keeps data, including titles th
 | Metric | Type | Labels | Description |
 | --- | --- | --- | --- |
 | `plex_plays_active` | Gauge | `server`, `server_id` and the play labels below | `1` for each active stream. Use `count(plex_plays_active)` for the number of streams |
-| `plex_play_seconds_total` | Counter | the same as `plex_plays_active` | Time played in the session, in seconds |
+| `plex_play_seconds_total` | Counter | the same as `plex_plays_active` | Time played in the session, in seconds. Time paused or buffering is not counted |
 | `plex_session_bandwidth_kbps` | Gauge | `server`, `server_id`, `session`, `user`, `location` | Bandwidth of the session from the Plex sessions API, in kbps |
 | `plex_session_bitrate_kbps` | Gauge | `server`, `server_id`, `session`, `user`, `location` | Live bitrate of the stream, in kbps |
 | `plex_session_video_transcode` | Gauge, 1 or 0 | `server`, `server_id`, `session`, `decode`, `encode`, `source_codec`, `target_codec` | One series for each session transcoding video. It reads 1 while the stream plays or pauses, and 0 after it ends until it is pruned. `decode` and `encode` are `hardware`, `software` or `unknown`, and the codecs use the `plex_library_codec_bytes` values. Join on `server_id` and `session`, because Plex numbers sessions per server |
+| `plex_session_buffering` | Gauge, 1 or 0 | `server`, `server_id`, `session` | `1` while the session's player reports buffering, `0` while it plays, pauses or reports another state. It appears as soon as the session does, before it first plays, and is gone once it ends |
+| `plex_session_transcode_speed_ratio` | Gauge | `server`, `server_id`, `session` | Speed Plex reports for the session's transcoder, as a multiple of real time. Below 1 the transcode falls behind playback, unless `plex_session_transcode_throttled` is `1` |
+| `plex_session_transcode_throttled` | Gauge, 1 or 0 | `server`, `server_id`, `session` | `1` while Plex holds the transcoder back because it is far enough ahead of the player |
+| `plex_session_transcode_buffer_seconds` | Gauge | `server`, `server_id`, `session` | Seconds of the item the transcoder has output past the player's position. It shrinks while the transcode falls behind, and is negative when the player is past the transcoder's output |
 
 The play labels are `library`, `library_id`, `library_type`, `media_type`, `title`, `child_title`, `grandchild_title`, `grandchild_index`, `stream_type`, `stream_resolution`, `stream_file_resolution`, `device`, `device_type`, `user`, `session`, `transcode_type`, `subtitle_action`, `location` and `local`.
 
@@ -131,6 +135,14 @@ A value outside the sets above becomes `other`. A missing `stream_type` or `loca
 On `plex_session_video_transcode`, a half of the transcode is `hardware` when Plex names the hardware API it uses for that half, such as `vaapi`, `nvenc` or `qsv`. Plex's own dashboard marks a stream `(hw)` by the same rule. A half is `software` when Plex says whether hardware was requested but names no API for that half. It is `unknown` when Plex sends no hardware fields or an unreadable one. A paused stream still reads 1, because Plex keeps its transcoder running.
 
 Both labels report what Plex says about the session. Plex can keep reporting hardware for a session it has restarted on the CPU, so a `hardware` label beside high CPU load points at Plex.
+
+The three `plex_session_transcode_*` gauges exist only while Plex transcodes or remuxes the session, so a direct play has none, and each is left out while Plex omits its field or sends one it cannot read. They go as soon as the session ends. Plex can leave its speed at `0` while the transcoder keeps working, so a falling `plex_session_transcode_buffer_seconds` is the steadier sign of a transcode that cannot keep up. A transcode is falling behind when it is not throttled, its speed stays below 1 and its buffer shrinks; a player then buffers once the buffer reaches 0:
+
+```promql
+plex_session_transcode_speed_ratio < 1
+  and on (server_id, session) plex_session_transcode_throttled == 0
+  and on (server_id, session) deriv(plex_session_transcode_buffer_seconds[2m]) < 0
+```
 
 ## Go runtime and process metrics
 

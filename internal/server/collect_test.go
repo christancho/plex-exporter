@@ -574,9 +574,9 @@ func TestCollectWithActiveSessions(t *testing.T) {
 	ms := gatherSamples(t, srv.collect)
 	// Base 8 (+ metrics.ErrorTypes) + 1 lib_duration + 1 lib_storage
 	// + 1 lib_items + play_count + play_seconds + session_bandwidth + session_bitrate
-	// + walk_skipped, walk_complete and 1 walkable + the tracker's two
-	// series and one deadline counter per fetch.
-	want := 8 + len(metrics.ErrorTypes) + 3 + 4 + 3 + 2 + len(metrics.RefreshFetches)
+	// + session_buffering + walk_skipped, walk_complete and 1 walkable + the
+	// tracker's two series and one deadline counter per fetch.
+	want := 8 + len(metrics.ErrorTypes) + 3 + 5 + 3 + 2 + len(metrics.RefreshFetches)
 	if len(ms) != want {
 		t.Errorf("Collect with sessions produced %d metrics, want %d", len(ms), want)
 	}

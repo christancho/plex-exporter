@@ -13,6 +13,7 @@ plex-exporter lets you follow your Plex server in Grafana and alerts you to prob
 
 - Shows who watches what, on which device, and whether it plays directly or transcodes on your GPU or CPU.
 - Tracks each stream's bandwidth and bitrate, and whether the viewer is local or remote.
+- Shows when a stream buffers and when a transcode cannot keep up with playback.
 - Counts each library's items, length and disk space, and lists its largest items with their last play.
 - With Plex Pass, adds the server's CPU and memory use and upload traffic.
 - Ships a Grafana dashboard and ten alert rules, one for a rejected token.
@@ -131,7 +132,7 @@ Any error from Plex, such as a rejected token, a 404, a TLS failure, a timeout o
 
 ## Monitoring
 
-plex-exporter serves 49 metrics on `/metrics`, for the exporter itself, the server, its libraries, their contents and each stream. Each stream adds at most five series, and it tracks 256 streams at most. The page also carries the Go runtime and process metrics that stock Go dashboards read. Ten Prometheus alert rules ship in [`alerts/promql.yaml`](alerts/promql.yaml), and the bundled dashboard needs Grafana 13.2 or newer. [Metrics reference](docs/metrics.md) lists every metric, and [Monitoring and alerts](docs/monitoring.md) every rule and how to load it.
+plex-exporter serves 53 metrics on `/metrics`, for the exporter itself, the server, its libraries, their contents and each stream. Each stream adds at most nine series, and it tracks 256 streams at most. The page also carries the Go runtime and process metrics that stock Go dashboards read. Ten Prometheus alert rules ship in [`alerts/promql.yaml`](alerts/promql.yaml), and the bundled dashboard needs Grafana 13.2 or newer. [Metrics reference](docs/metrics.md) lists every metric, and [Monitoring and alerts](docs/monitoring.md) every rule and how to load it.
 
 ## Documentation
 

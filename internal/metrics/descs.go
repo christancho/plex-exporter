@@ -273,6 +273,18 @@ var (
 		"1 for each session transcoding video and 0 once it has ended, by where Plex decodes and encodes it",
 		measure.UnitNone,
 		"session", "decode", "encode", "source_codec", "target_codec")
+	DescSessionBuffering = srvDesc("plex_session_buffering",
+		"1 while a session's player reports buffering and 0 while it plays, pauses or reports another state",
+		measure.UnitNone, "session")
+	DescSessionTranscodeSpeed = srvDesc("plex_session_transcode_speed_ratio",
+		"Speed Plex reports for a session's transcoder, as a multiple of real time; below 1 while not throttled, the transcode falls behind playback",
+		measure.UnitRatio, "session")
+	DescSessionTranscodeThrottled = srvDesc("plex_session_transcode_throttled",
+		"1 while Plex holds a session's transcoder back because it is far enough ahead of the player",
+		measure.UnitNone, "session")
+	DescSessionTranscodeBuffer = srvDesc("plex_session_transcode_buffer_seconds",
+		"Seconds of the item a session's transcoder has output past the player's position",
+		measure.UnitSeconds, "session")
 )
 
 // AllDescs lists every family the collector declares; a family missing here
@@ -293,6 +305,7 @@ var AllDescs = []*Desc{
 	DescHistoryReadStatus, DescHistoryLastSuccess, DescHistoryUnmatched, DescHistoryDeleted,
 	DescActivityProgress, DescUpdateAvailable, DescUpdateChecked, DescScanInterval,
 	DescSessionVideoTranscode,
+	DescSessionBuffering, DescSessionTranscodeSpeed, DescSessionTranscodeThrottled, DescSessionTranscodeBuffer,
 }
 
 // ErrorTypes is the bounded allowlist of `type` label values emitted on
